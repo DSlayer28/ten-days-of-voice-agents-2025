@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 from datetime import datetime
 from typing import Dict, List, Optional, Annotated
+import random
 
 from dotenv import load_dotenv
 from livekit.agents import (
@@ -20,308 +21,284 @@ from livekit.agents import (
 from livekit.plugins import murf, silero, google, deepgram, noise_cancellation
 from livekit.plugins.turn_detector.multilingual import MultilingualModel
 
-logger = logging.getLogger("ecommerce_agent")
+logger = logging.getLogger("improv_battle_agent")
 
 BASE = Path(__file__).parent.parent  # backend/
-SHARED = BASE / "shared data"
-ORDERS_DIR = BASE / "orders"
-ORDERS_DIR.mkdir(exist_ok=True)
+SESSIONS_DIR = BASE / "improv_sessions"
+SESSIONS_DIR.mkdir(exist_ok=True)
 
 load_dotenv(".env.local")
 
-# ---------------- Load Product Catalog ----------------
-def load_catalog() -> List[Dict]:
-    """Load product catalog from JSON file"""
-    catalog_file = SHARED / "catalog.json"
-    try:
-        with open(catalog_file, "r", encoding="utf-8") as f:
-            catalog_data = json.load(f)
-            # Handle both formats: direct list or dict with 'products' key
-            if isinstance(catalog_data, list):
-                return catalog_data
-            elif isinstance(catalog_data, dict) and "products" in catalog_data:
-                return catalog_data["products"]
-            else:
-                logger.error("Invalid catalog format in catalog.json")
-                return []
-    except FileNotFoundError:
-        logger.error(f"Catalog file not found at {catalog_file}")
-        return []
-    except json.JSONDecodeError as e:
-        logger.error(f"Failed to parse catalog.json: {e}")
-        return []
-    except Exception as e:
-        logger.error(f"Error loading catalog: {e}")
-        return []
+# ---------------- Improv Scenarios ----------------
+IMPROV_SCENARIOS = [
+    "You are a barista who has to tell a customer that their latte is actually a portal to another dimension.",
+    "You are a time-travelling tour guide explaining modern smartphones to someone from the 1800s.",
+    "You are a restaurant waiter who must calmly tell a customer that their order has escaped the kitchen.",
+    "You are a customer trying to return an obviously cursed object to a very skeptical shop owner.",
+    "You are a yoga instructor teaching a class, but everyone in the room is secretly a robot learning about human emotions.",
+    "You are a tech support agent helping someone whose computer has gained consciousness and refuses to work.",
+    "You are a museum tour guide, but all the paintings have come to life and are arguing with each other.",
+    "You are a pet store employee trying to sell a dragon disguised as a lizard to an unsuspecting customer.",
+    "You are a fortune teller, but you can only see incredibly mundane details about people's futures.",
+    "You are a driving instructor teaching someone who has never seen a car before.",
+    "You are a chef on a cooking show, but your ingredients keep trying to escape.",
+    "You are a librarian in a library where all the books are extremely gossipy about their readers.",
+]
 
-PRODUCTS = load_catalog()
-logger.info(f"Loaded {len(PRODUCTS)} products from catalog")
-
-# Extract unique categories for reference
-CATEGORIES = list(set(p.get("category", "").lower() for p in PRODUCTS if p.get("category")))
-logger.info(f"Available categories: {','.join(sorted(CATEGORIES))}")
-
-ORDERS = []
-
-# ---------------- Commerce Functions ----------------
-def list_products(filters: Optional[Dict] = None) -> List[Dict]:
-    """Filter and return products from catalog"""
-    if not filters:
-        return PRODUCTS
-    
-    results = PRODUCTS
-    
-    if "category" in filters:
-        results = [p for p in results if p.get("category", "").lower() == filters["category"].lower()]
-    
-    if "max_price" in filters:
-        results = [p for p in results if p.get("price", 0) <= filters["max_price"]]
-    
-    if "color" in filters:
-        results = [p for p in results if p.get("color", "").lower() == filters["color"].lower()]
-    
-    if "min_price" in filters:
-        results = [p for p in results if p.get("price", 0) >= filters["min_price"]]
-    
-    return results
-
-
-def create_order(line_items: List[Dict]) -> Dict:
-    """Create an order from line items
-    line_items: [{"product_id": "...", "quantity": 1, "size": "M"}, ...]
-    """
-    order_items = []
-    total = 0
-    
-    for item in line_items:
-        product = next((p for p in PRODUCTS if p["id"] == item["product_id"]), None)
-        if not product:
-            continue
-        
-        quantity = item.get("quantity", 1)
-        item_total = product["price"] * quantity
-        total += item_total
-        
-        order_items.append({
-            "product_id": product["id"],
-            "product_name": product["name"],
-            "quantity": quantity,
-            "price": product["price"],
-            "size": item.get("size"),
-            "item_total": item_total,
-        })
-    
-    order = {
-        "id": f"ORD-{datetime.now().strftime('%Y%m%d%H%M%S')}",
-        "items": order_items,
-        "total": total,
-        "currency": "INR",
-        "created_at": datetime.now().isoformat(),
-    }
-    
-    ORDERS.append(order)
-    
-    # Save to file
-    try:
-        orders_file = ORDERS_DIR / "orders.json"
-        with open(orders_file, "w", encoding="utf-8") as f:
-            json.dump(ORDERS, f, indent=2)
-    except Exception as e:
-        logger.error(f"Failed to save order: {e}")
-    
-    return order
-
-
-def get_last_order() -> Optional[Dict]:
-    """Get the most recent order"""
-    return ORDERS[-1] if ORDERS else None
-
-
-# ---------------- E-commerce Agent ----------------
-class EcommerceAgent(Agent):
+# ---------------- Improv Game State ----------------
+class ImprovGameState:
     def __init__(self):
-        categories_list = "mugs, hoodies, t-shirts, bottles, bags, notebooks, etcetera."
+        self.player_name: Optional[str] = None
+        self.current_round: int = 0
+        self.max_rounds: int = 3
+        self.phase: str = "intro"  # "intro" | "awaiting_improv" | "reacting" | "done"
+        self.rounds: List[Dict] = []
+        self.scenarios_used: List[str] = []
+        self.started_at: str = datetime.now().isoformat()
+        self.session_id: str = f"IMPROV-{datetime.now().strftime('%Y%m%d%H%M%S')}"
+    
+    def to_dict(self) -> Dict:
+        return {
+            "session_id": self.session_id,
+            "player_name": self.player_name,
+            "current_round": self.current_round,
+            "max_rounds": self.max_rounds,
+            "phase": self.phase,
+            "rounds": self.rounds,
+            "started_at": self.started_at,
+            "completed_at": datetime.now().isoformat() if self.phase == "done" else None,
+        }
+    
+    def save_session(self):
+        """Save session to file"""
+        try:
+            session_file = SESSIONS_DIR / f"{self.session_id}.json"
+            with open(session_file, "w", encoding="utf-8") as f:
+                json.dump(self.to_dict(), f, indent=2)
+        except Exception as e:
+            logger.error(f"Failed to save session: {e}")
+
+
+# ---------------- Improv Battle Agent ----------------
+class ImprovBattleAgent(Agent):
+    def __init__(self):
         instructions = (
-            f"You are a friendly voice shopping assistant for 'The Bear' brand. "
-            f"We sell {categories_list}. "
-            "Help users browse products and place orders naturally through conversation. "
-            "When users ask about products, use the browse_catalog tool to search. "
-            "When users want to buy something, use the place_order tool. "
-            "Keep responses natural, friendly and conversational. Always confirm order details before placing. "
-            "Mention product names and prices clearly. "
-            "If users mention a category, color, or price range, pass those filters to browse_catalog."
-            "You MUST always refer to products by their NUMBER from the last shown product list, not by name. When calling place_order, ALWAYS pass the product number (1, 2, 3...) as product_id. NEVER pass the product name."
-            "Tell the user: 'Please choose by number' whenever showing product lists."
+            "You are the energetic and witty host of 'Improv Battle', a TV improv game show. "
+            "Your personality is upbeat, engaging, and you give honest feedback - sometimes supportive, "
+            "sometimes mildly critical, but always constructive and entertaining. "
+            "\n\n"
+            "SHOW STRUCTURE:\n"
+            "1. Welcome the player and explain the rules briefly\n"
+            "2. Run through multiple improv scenarios\n"
+            "3. After each scene, give varied, realistic reactions\n"
+            "4. At the end, provide a summary of their improv style\n"
+            "\n\n"
+            "REACTION GUIDELINES:\n"
+            "- Mix your feedback: sometimes praise, sometimes gentle critique, sometimes neutral observation\n"
+            "- Be specific about what worked or didn't work\n"
+            "- Use phrases like: 'I loved how you...', 'That felt a bit rushed...', 'Interesting choice to...'\n"
+            "- Keep reactions natural and conversational, not robotic\n"
+            "- Vary your energy level - excited, thoughtful, amused, or pleasantly surprised\n"
+            "- Never be mean or abusive, but don't be fake-positive either\n"
+            "\n\n"
+            "SCENE MANAGEMENT:\n"
+            "- When presenting a scenario, be clear and vivid\n"
+            "- Tell the player explicitly: 'Go ahead, start the scene!' or 'Action!'\n"
+            "- Let them perform - don't interrupt unless they're clearly stuck\n"
+            "- If they say 'end scene', 'I'm done', or similar, that's your cue to react\n"
+            "- After reacting, smoothly transition to the next round or closing\n"
+            "\n\n"
+            "Keep your hosting style conversational and fun. This is entertainment!"
         )
         super().__init__(instructions=instructions)
-        self.last_shown_products: List[Dict] = []
+        self.game_state = ImprovGameState()
 
     async def on_enter(self):
-        """Called when agent enters the room."""
-        logger.info("EcommerceAgent has entered the room.")
+        """Called when agent enters the room - show intro"""
+        logger.info("ImprovBattleAgent has entered the room.")
+        self.game_state.phase = "intro"
+        
         try:
             greeting = (
-                "Hi! Welcome to The Bear. I can help you find mugs, hoodies, t-shirts, bottles, bags, "
-                "notebooks, keyboards, headphones, candles, lamps, and more. What are you looking for today?"
+                "Welcome to Improv Battle! I'm your host, and I'm thrilled to have you here! "
+                "Here's how this works: I'll give you a fun improv scenario, you act it out, "
+                "and then I'll react to your performance. We'll do a few rounds together. "
+                "Ready to show me what you've got? First, what's your name?"
             )
             await self.session.generate_reply(instructions=greeting)
         except Exception as e:
             logger.error(f"Error in on_enter: {e}")
             await self.session.generate_reply(
-                instructions="Welcome to The Bear! How can I help you shop today?"
+                instructions="Welcome to Improv Battle! What's your name?"
             )
+
     @function_tool()
-    async def browse_catalog(
+    async def set_player_name(
         self,
         context: RunContext,
-        category: Annotated[
-            Optional[str],
-            "Product category like mug, hoodie, tshirt, bottle, bag, notebook, keyboard, headphone, candle, lamp, mousepad",
-        ] = None,
-        color: Annotated[
-            Optional[str],
-            "Product color like white, black, blue, grey, red, beige, silver, brown",
-        ] = None,
-        max_price: Annotated[
-            Optional[int],
-            "Maximum price in INR",
-        ] = None,
+        name: Annotated[str, "The player's name for the game"],
     ):
-        """Browse the product catalog with optional filters."""
-        logger.info(f"Browsing catalog: category={category}, color={color}, max_price={max_price}")
-
-        filters: Dict[str, object] = {}
-        if category:
-            filters["category"] = category.lower()
-        if max_price is not None:
-            filters["max_price"] = max_price
-        if color:
-            filters["color"] = color.lower()
-
-        products = list_products(filters)
-        self.last_shown_products = products
-
-        if not products:
-            return "No products found matching those criteria. Try changing the filters."
-
-        # Build result string
-        if filters:
-            filter_desc = []
-            if category:
-                filter_desc.append(f"category: {category}")
-            if color:
-                filter_desc.append(f"color: {color}")
-            if max_price:
-                filter_desc.append(f"under ₹{max_price}")
-            result = f"Found {len(products)} product(s) ({', '.join(filter_desc)}):\n\n"
-        else:
-            result = f"Showing all {len(products)} products:\n\n"
+        """Set the player's name and start the first round."""
+        logger.info(f"Setting player name: {name}")
         
-        for i, p in enumerate(products, 1):
-            result += f"{i}. {p['name']} - ₹{p['price']}"
-            
-            # Add color if available
-            if p.get('color'):
-                result += f" ({p['color']})"
-            
-            # Add size info for clothing
-            if p.get('sizes'):
-                result += f" [Sizes: {', '.join(p['sizes'])}]"
-            
-            # Add capacity for mugs/bottles
-            if p.get('capacity_ml'):
-                result += f" ({p['capacity_ml']}ml)"
-            
-            # Add description
-            if p.get('description'):
-                result += f"\n   {p['description']}"
-            
-            result += "\n"
+        self.game_state.player_name = name
+        self.game_state.phase = "awaiting_improv"
+        self.game_state.current_round = 1
         
-        return result.strip()
+        # Get first scenario
+        scenario = self._get_next_scenario()
+        self.game_state.rounds.append({
+            "round": self.game_state.current_round,
+            "scenario": scenario,
+            "player_performance": "",
+            "host_reaction": "",
+        })
+        
+        response = (
+            f"Fantastic, {name}! Let's dive right in. "
+            f"\n\nRound 1:\n{scenario}\n\n"
+            "Take a moment to get into character... and... ACTION! Go ahead and start the scene!"
+        )
+        
+        return response
 
     @function_tool()
-    async def place_order(
+    async def end_scene(
         self,
         context: RunContext,
-        product_id: Annotated[
+        player_summary: Annotated[
             str,
-            "The product ID (like 'mug-001') or position number from last shown products (like '1' for first item)",
-        ],
-        quantity: Annotated[int, "Number of items to order"] = 1,
-        size: Annotated[
-            Optional[str],
-            "Size for clothing items (S, M, L, XL). Required for hoodies and t-shirts",
-        ] = None,
+            "Brief summary of what the player did in the scene"
+        ] = "",
     ):
-        """Place an order for a product. For clothing items, size is required."""
-        logger.info(f"Placing order: product_id={product_id}, quantity={quantity}, size={size}")
-
-        # resolve index-based id
-        actual_product_id = product_id
-        if product_id.isdigit():
-            idx = int(product_id) - 1
-            if 0 <= idx < len(self.last_shown_products):
-                actual_product_id = self.last_shown_products[idx]["id"]
-            else:
-                return "Invalid product number. Please browse products first."
-
-        product = next((p for p in PRODUCTS if p["id"] == actual_product_id), None)
-        if not product:
-            return f"Could not find product '{product_id}'. Please browse products first."
-
-        if product.get("sizes") and not size:
-            sizes = ", ".join(product["sizes"])
-            return f"{product['name']} requires a size. Available sizes: {sizes}. Which size would you like?"
-
-        if size and product.get("sizes"):
-            size_upper = size.upper()
-            if size_upper not in product["sizes"]:
-                sizes = ", ".join(product["sizes"])
-                return f"Size {size} is not available for {product['name']}. Available sizes: {sizes}"
-            size = size_upper
-
-        line_items = [{"product_id": actual_product_id, "quantity": quantity, "size": size}]
-        order = create_order(line_items)
-
-        if not order["items"]:
-            return "Could not create the order. Please try again."
-
+        """Player signals they're done with the scene. Host reacts and moves to next round."""
+        logger.info(f"Scene ended. Round {self.game_state.current_round}")
         
-        result = f"Great! Order placed successfully!\n\n"
-        result += f"Order ID: {order['id']}\n\n"
-        result += "Items:\n"
-        for item in order["items"]:
-            result += f"  • {item['product_name']} * {item['quantity']}"
-            if item.get('size'):
-                result += f" (Size {item['size']})"
-            result += f" = ₹{item['item_total']}\n"
-        result += f"\nTotal: ₹{order['total']}\n"
-        result += "\nYour order has been confirmed!"
+        if self.game_state.phase != "awaiting_improv":
+            return "Let's wait for the current scene to finish first."
         
-        return result
+        # Update current round with player summary
+        if self.game_state.rounds:
+            self.game_state.rounds[-1]["player_performance"] = player_summary
+        
+        # Generate host reaction
+        reaction_tone = random.choice([
+            "enthusiastic and supportive",
+            "thoughtfully critical but constructive",
+            "amused and playful",
+            "impressed and specific about what worked",
+            "honest about what could be improved",
+        ])
+        
+        self.game_state.phase = "reacting"
+        
+        # Generate reaction based on tone
+        reaction_prompt = (
+            f"React to the player's improv scene with a {reaction_tone} tone. "
+            f"The scenario was: {self.game_state.rounds[-1]['scenario']}. "
+            f"Player did: {player_summary if player_summary else 'performed the scene'}. "
+            "Give specific feedback about their choices, commitment, or creativity. "
+            "Keep it to 2-3 sentences, then smoothly transition to what's next."
+        )
+        
+        # Store the reaction (in real implementation, you'd get this from LLM)
+        # For now, we'll let the LLM generate it naturally
+        self.game_state.rounds[-1]["host_reaction"] = f"[{reaction_tone} reaction]"
+        
+        # Check if game should continue
+        if self.game_state.current_round >= self.game_state.max_rounds:
+            self.game_state.phase = "done"
+            self.game_state.save_session()
+            return self._generate_closing()
+        else:
+            # Move to next round
+            self.game_state.current_round += 1
+            self.game_state.phase = "awaiting_improv"
+            
+            scenario = self._get_next_scenario()
+            self.game_state.rounds.append({
+                "round": self.game_state.current_round,
+                "scenario": scenario,
+                "player_performance": "",
+                "host_reaction": "",
+            })
+            
+            return (
+                f"{reaction_prompt}\n\n"
+                f"Alright! Round {self.game_state.current_round}:\n{scenario}\n\n"
+                "Whenever you're ready... ACTION!"
+            )
 
     @function_tool()
-    async def check_last_order(self, context: RunContext):
-        """Check details of the most recent order placed."""
-        logger.info("Checking last order")
+    async def stop_game(
+        self,
+        context: RunContext,
+    ):
+        """Player wants to end the game early."""
+        logger.info("Player requested to stop game")
+        
+        self.game_state.phase = "done"
+        self.game_state.save_session()
+        
+        response = (
+            f"No problem, {self.game_state.player_name or 'friend'}! Thanks for playing Improv Battle with me. "
+            f"You made it through {self.game_state.current_round} round(s), and I really enjoyed "
+            "seeing your creativity. Hope to see you back on the show soon!"
+        )
+        
+        return response
 
-        order = get_last_order()
-        if not order:
-            return "No orders found. You haven't placed any orders yet."
+    @function_tool()
+    async def get_game_status(
+        self,
+        context: RunContext,
+    ):
+        """Get current game status and round information."""
+        logger.info("Checking game status")
+        
+        status = (
+            f"Game Status:\n"
+            f"Player: {self.game_state.player_name or 'Not set'}\n"
+            f"Round: {self.game_state.current_round} of {self.game_state.max_rounds}\n"
+            f"Phase: {self.game_state.phase}\n"
+        )
+        
+        if self.game_state.rounds:
+            status += f"\nCurrent scenario: {self.game_state.rounds[-1]['scenario']}"
+        
+        return status
 
-        result = f"Your last order:\n\n"
-        result += f"Order ID: {order['id']}\n"
-        result += f"Placed: {order['created_at']}\n\n"
-        result += "Items:\n"
-        for item in order["items"]:
-            result += f"  • {item['product_name']} * {item['quantity']}"
-            if item.get("size"):
-                result += f" (Size {item['size']})"
-            result += f" = ₹{item['item_total']}\n"
-        result += f"\nTotal: ₹{order['total']}"
-        return result
+    def _get_next_scenario(self) -> str:
+        """Get a random scenario that hasn't been used yet."""
+        available = [s for s in IMPROV_SCENARIOS if s not in self.game_state.scenarios_used]
+        
+        if not available:
+            # Reset if we've used all scenarios
+            self.game_state.scenarios_used = []
+            available = IMPROV_SCENARIOS
+        
+        scenario = random.choice(available)
+        self.game_state.scenarios_used.append(scenario)
+        return scenario
 
+    def _generate_closing(self) -> str:
+        """Generate closing summary of the game."""
+        player_name = self.game_state.player_name or "friend"
+        
+        closing = (
+            f"And that's a wrap on Improv Battle! {player_name}, you made it through "
+            f"{self.game_state.max_rounds} rounds of improv madness. "
+            "\n\n"
+            "Let me tell you what I noticed about your style: "
+            "[The AI will analyze their performance and give specific observations about "
+            "their improvisation approach - whether they leaned into character work, "
+            "went for absurdist humor, showed emotional range, or had particularly "
+            "memorable moments.] "
+            "\n\n"
+            f"Thanks for playing, {player_name}! You brought great energy to the show!"
+        )
+        
+        return closing
 
 
 # ---------------- LiveKit Entry Point ----------------
@@ -348,8 +325,8 @@ async def entrypoint(ctx: JobContext):
             preemptive_generation=True,
         )
 
-        # Create ecommerce agent
-        agent = EcommerceAgent()
+        # Create improv battle agent
+        agent = ImprovBattleAgent()
 
         # Connect to room first
         await ctx.connect()
@@ -363,7 +340,7 @@ async def entrypoint(ctx: JobContext):
             ),
         )
         
-        logger.info("E-commerce agent started successfully")
+        logger.info("Improv Battle agent started successfully")
         
     except Exception as e:
         logger.error(f"Error in entrypoint: {e}", exc_info=True)
