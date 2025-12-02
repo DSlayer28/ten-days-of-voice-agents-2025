@@ -1,0 +1,368 @@
+{
+  "products": [
+    {
+      "id": "mug-001",
+      "name": "Classic Ceramic Mug",
+      "description": "Handcrafted ceramic mug with smooth matte finish",
+      "price": 799,
+      "currency": "INR",
+      "category": "mug",
+      "color": "white",
+      "capacity_ml": 350,
+      "in_stock": true
+    },
+    {
+      "id": "mug-002",
+      "name": "Glass Double Wall Mug",
+      "description": "Borosilicate glass keeps drinks hot longer",
+      "price": 649,
+      "currency": "INR",
+      "category": "mug",
+      "color": "clear",
+      "capacity_ml": 300,
+      "in_stock": true
+    },
+    {
+      "id": "mug-003",
+      "name": "Blue Stoneware Mug",
+      "description": "Rustic blue ceramic mug with textured finish",
+      "price": 549,
+      "currency": "INR",
+      "category": "mug",
+      "color": "blue",
+      "capacity_ml": 400,
+      "in_stock": true
+    },
+    {
+      "id": "mug-004",
+      "name": "Black Travel Mug",
+      "description": "Insulated stainless steel travel mug",
+      "price": 1299,
+      "currency": "INR",
+      "category": "mug",
+      "color": "black",
+      "capacity_ml": 450,
+      "in_stock": true
+    },
+    {
+      "id": "tshirt-001",
+      "name": "Classic Cotton T-Shirt",
+      "description": "100% organic cotton crew neck tee",
+      "price": 899,
+      "currency": "INR",
+      "category": "tshirt",
+      "color": "black",
+      "sizes": ["S", "M", "L", "XL"],
+      "in_stock": true
+    },
+    {
+      "id": "tshirt-002",
+      "name": "V-Neck Premium T-Shirt",
+      "description": "Soft premium cotton blend v-neck",
+      "price": 1099,
+      "currency": "INR",
+      "category": "tshirt",
+      "color": "navy",
+      "sizes": ["M", "L", "XL"],
+      "in_stock": true
+    },
+    {
+      "id": "tshirt-003",
+      "name": "Graphic Print T-Shirt",
+      "description": "Cool bear graphic on premium cotton",
+      "price": 999,
+      "currency": "INR",
+      "category": "tshirt",
+      "color": "white",
+      "sizes": ["S", "M", "L", "XL"],
+      "in_stock": true
+    },
+    {
+      "id": "tshirt-004",
+      "name": "Pocket T-Shirt",
+      "description": "Classic tee with front pocket detail",
+      "price": 849,
+      "currency": "INR",
+      "category": "tshirt",
+      "color": "grey",
+      "sizes": ["S", "M", "L", "XL"],
+      "in_stock": true
+    },
+    {
+      "id": "hoodie-001",
+      "name": "Classic Pullover Hoodie",
+      "description": "Cozy fleece hoodie with kangaroo pocket",
+      "price": 2499,
+      "currency": "INR",
+      "category": "hoodie",
+      "color": "black",
+      "sizes": ["S", "M", "L", "XL"],
+      "in_stock": true
+    },
+    {
+      "id": "hoodie-002",
+      "name": "Zip-Up Hoodie",
+      "description": "Athletic fit with full zipper and side pockets",
+      "price": 2799,
+      "currency": "INR",
+      "category": "hoodie",
+      "color": "grey",
+      "sizes": ["M", "L", "XL"],
+      "in_stock": true
+    },
+    {
+      "id": "hoodie-003",
+      "name": "Oversized Hoodie",
+      "description": "Trendy oversized fit for ultimate comfort",
+      "price": 2999,
+      "currency": "INR",
+      "category": "hoodie",
+      "color": "navy",
+      "sizes": ["M", "L", "XL", "XXL"],
+      "in_stock": true
+    },
+    {
+      "id": "bottle-001",
+      "name": "Stainless Steel Water Bottle",
+      "description": "Double-walled insulated bottle keeps drinks cold 24hrs",
+      "price": 1499,
+      "currency": "INR",
+      "category": "bottle",
+      "color": "silver",
+      "capacity_ml": 750,
+      "in_stock": true
+    },
+    {
+      "id": "bottle-002",
+      "name": "Glass Water Bottle",
+      "description": "Eco-friendly borosilicate glass with silicone sleeve",
+      "price": 899,
+      "currency": "INR",
+      "category": "bottle",
+      "color": "clear",
+      "capacity_ml": 500,
+      "in_stock": true
+    },
+    {
+      "id": "bottle-003",
+      "name": "Sports Bottle",
+      "description": "BPA-free plastic with flip-top spout",
+      "price": 599,
+      "currency": "INR",
+      "category": "bottle",
+      "color": "blue",
+      "capacity_ml": 1000,
+      "in_stock": true
+    },
+    {
+      "id": "bag-001",
+      "name": "Canvas Tote Bag",
+      "description": "Durable canvas bag perfect for everyday carry",
+      "price": 799,
+      "currency": "INR",
+      "category": "bag",
+      "color": "beige",
+      "in_stock": true
+    },
+    {
+      "id": "bag-002",
+      "name": "Leather Laptop Bag",
+      "description": "Premium leather bag with padded laptop compartment",
+      "price": 3999,
+      "currency": "INR",
+      "category": "bag",
+      "color": "brown",
+      "in_stock": true
+    },
+    {
+      "id": "bag-003",
+      "name": "Backpack",
+      "description": "Multi-compartment backpack with USB charging port",
+      "price": 2499,
+      "currency": "INR",
+      "category": "bag",
+      "color": "black",
+      "in_stock": true
+    },
+    {
+      "id": "notebook-001",
+      "name": "Leather Journal",
+      "description": "Premium leather-bound journal with 200 pages",
+      "price": 899,
+      "currency": "INR",
+      "category": "notebook",
+      "color": "brown",
+      "in_stock": true
+    },
+    {
+      "id": "notebook-002",
+      "name": "Spiral Notebook Set",
+      "description": "Set of 3 A5 spiral notebooks with ruled pages",
+      "price": 449,
+      "currency": "INR",
+      "category": "notebook",
+      "color": "white",
+      "in_stock": true
+    },
+    {
+      "id": "notebook-003",
+      "name": "Dot Grid Notebook",
+      "description": "Perfect for bullet journaling and sketching",
+      "price": 649,
+      "currency": "INR",
+      "category": "notebook",
+      "color": "black",
+      "in_stock": true
+    },
+    {
+      "id": "keyboard-001",
+      "name": "Mechanical Keyboard",
+      "description": "RGB backlit mechanical keyboard with blue switches",
+      "price": 4999,
+      "currency": "INR",
+      "category": "keyboard",
+      "color": "black",
+      "in_stock": true
+    },
+    {
+      "id": "keyboard-002",
+      "name": "Wireless Keyboard",
+      "description": "Slim wireless keyboard with quiet keys",
+      "price": 1999,
+      "currency": "INR",
+      "category": "keyboard",
+      "color": "white",
+      "in_stock": true
+    },
+    {
+      "id": "keyboard-003",
+      "name": "Compact Keyboard",
+      "description": "60% compact layout mechanical keyboard",
+      "price": 3499,
+      "currency": "INR",
+      "category": "keyboard",
+      "color": "grey",
+      "in_stock": true
+    },
+    {
+      "id": "headphone-001",
+      "name": "Over-Ear Headphones",
+      "description": "Noise-cancelling wireless headphones with 30hr battery",
+      "price": 5999,
+      "currency": "INR",
+      "category": "headphone",
+      "color": "black",
+      "in_stock": true
+    },
+    {
+      "id": "headphone-002",
+      "name": "In-Ear Earbuds",
+      "description": "True wireless earbuds with charging case",
+      "price": 2999,
+      "currency": "INR",
+      "category": "headphone",
+      "color": "white",
+      "in_stock": true
+    },
+    {
+      "id": "headphone-003",
+      "name": "Gaming Headset",
+      "description": "7.1 surround sound gaming headset with RGB",
+      "price": 3999,
+      "currency": "INR",
+      "category": "headphone",
+      "color": "black",
+      "in_stock": true
+    },
+    {
+      "id": "candle-001",
+      "name": "Vanilla Scented Candle",
+      "description": "Soy wax candle with warm vanilla fragrance",
+      "price": 599,
+      "currency": "INR",
+      "category": "candle",
+      "color": "white",
+      "in_stock": true
+    },
+    {
+      "id": "candle-002",
+      "name": "Lavender Candle",
+      "description": "Calming lavender scent perfect for relaxation",
+      "price": 649,
+      "currency": "INR",
+      "category": "candle",
+      "color": "beige",
+      "in_stock": true
+    },
+    {
+      "id": "candle-003",
+      "name": "Sandalwood Candle",
+      "description": "Rich sandalwood aroma in elegant glass jar",
+      "price": 799,
+      "currency": "INR",
+      "category": "candle",
+      "color": "brown",
+      "in_stock": true
+    },
+    {
+      "id": "lamp-001",
+      "name": "Desk Lamp",
+      "description": "LED desk lamp with adjustable brightness and color",
+      "price": 1999,
+      "currency": "INR",
+      "category": "lamp",
+      "color": "white",
+      "in_stock": true
+    },
+    {
+      "id": "lamp-002",
+      "name": "Floor Lamp",
+      "description": "Modern minimalist floor lamp with fabric shade",
+      "price": 3999,
+      "currency": "INR",
+      "category": "lamp",
+      "color": "black",
+      "in_stock": true
+    },
+    {
+      "id": "lamp-003",
+      "name": "Smart LED Lamp",
+      "description": "WiFi-enabled smart lamp with app control",
+      "price": 2499,
+      "currency": "INR",
+      "category": "lamp",
+      "color": "white",
+      "in_stock": true
+    },
+    {
+      "id": "mousepad-001",
+      "name": "Extended Gaming Mousepad",
+      "description": "Large desk mat with smooth surface and stitched edges",
+      "price": 899,
+      "currency": "INR",
+      "category": "mousepad",
+      "color": "black",
+      "in_stock": true
+    },
+    {
+      "id": "mousepad-002",
+      "name": "RGB Mousepad",
+      "description": "LED-lit mousepad with multiple color modes",
+      "price": 1299,
+      "currency": "INR",
+      "category": "mousepad",
+      "color": "black",
+      "in_stock": true
+    },
+    {
+      "id": "mousepad-003",
+      "name": "Leather Desk Pad",
+      "description": "Premium leather desk mat for elegant workspace",
+      "price": 1999,
+      "currency": "INR",
+      "category": "mousepad",
+      "color": "brown",
+      "in_stock": true
+    }
+  ]
+}
